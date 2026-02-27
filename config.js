@@ -10,5 +10,6 @@ export const CONFIG = {
         appId: "1:59099218029:web:258b1f694c72401cf5ff64",
         measurementId: "G-7R9H48HWTX"
     },
-    GEMINI_KEY: "AIzaSyCRPJBfLYFyivSs-zvI6RfLE4zAKnJfqeI"
+    GEMINI_KEY: "AIzaqeI"
+
 };
