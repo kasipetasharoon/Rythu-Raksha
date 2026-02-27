@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rythu Raksha - Register</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Poppins', sans-serif; }
+    .hero-bg {
+      background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.pexels.com/photos/2131650/pexels-photo-2131650.jpeg?auto=compress&cs=tinysrgb&w=1260');
+      background-size: cover; background-position: center;
+    }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .step-content { display: none; transition: all 0.3s ease; }
+    .step-content.active { display: block; }
+  </style>
+</head>
+<body class="bg-gray-50 overflow-x-hidden min-h-screen hero-bg flex items-center justify-center p-4">
+
+  <div class="w-full max-w-lg bg-white/95 p-8 rounded-3xl shadow-2xl relative">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="w-12 h-12 bg-green-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-white text-xl">
+        <i class="fa-solid fa-user-plus"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-800">Farmer Registration</h1>
+      <p class="text-xs text-gray-500">Join Rythu Raksha for Automated Payouts</p>
+    </div>
+
+    <!-- Multi-step Form -->
+    <form id="regForm" class="space-y-4">
+      
+      <!-- Step 1: Basic & Bank Info -->
+      <div id="step-1" class="step-content active space-y-4">
+        <div class="text-left">
+          <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Full Name (as per Bank)</label>
+          <input type="text" id="reg-name" placeholder="Enter Full Name" required
+            class="w-full mt-1 p-3 bg-gray-100 border-none rounded-xl outline-none focus:ring-2 focus:ring-green-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="text-left">
+            <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Account Number</label>
+            <input type="number" id="reg-acc" placeholder="Bank Account No" required
+              class="w-full mt-1 p-3 bg-gray-100 border-none rounded-xl outline-none" />
+          </div>
+          <div class="text-left">
+            <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">IFSC Code</label>
+            <input type="text" id="reg-ifsc" placeholder="SBIN0001234" required
+              class="w-full mt-1 p-3 bg-gray-100 border-none rounded-xl outline-none" />
+          </div>
+        </div>
+<br><span class="mt-6 text-center text-xs text-gray-400">or</span>
+        <!-- Inside the Registration Form Step 1 -->
+<div class="glass-card p-6 border-dashed border-2 border-emerald-200 mb-6">
+    <h4 class="text-xs font-bold text-emerald-700 uppercase mb-4 text-center">AI Passbook Scanner</h4>
+    <input type="file" id="ocr-upload" accept="image/*" capture="environment" class="hidden">
+    <button type="button" onclick="document.getElementById('ocr-upload').click()" class="w-full py-3 bg-emerald-50 text-emerald-700 rounded-xl font-bold text-sm border border-emerald-200 hover:bg-emerald-100 transition">
+        <i class="fa-solid fa-camera mr-2"></i> Scan Passbook/Aadhaar
+    </button>
+    <p id="ocr-status" class="text-[10px] text-center mt-2 text-slate-400">Scan to auto-fill details</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+<script type="module">
+    import { Session } from './auth.js';
+    // OCR Logic
+    document.getElementById('ocr-upload').onchange = function(e) {
+        const file = e.target.files[0];
+        const status = document.getElementById('ocr-status');
+        status.innerText = "AI Extracting Data...";
+        
+        Tesseract.recognize(file, 'eng').then(({ data: { text } }) => {
+            const cleanText = text.replace(/\s+/g, ' ').toUpperCase();
+            // Patterns
+            const aadhaar = cleanText.match(/\b\d{4}\s?\d{4}\s?\d{4}\b/);
+            const ifsc = cleanText.match(/\b[A-Z]{4}0[A-Z0-9]{6}\b/);
+            const acc = cleanText.match(/\b\d{9,18}\b/);
+            
+            if(aadhaar) document.getElementById('reg-aadhar').value = aadhaar[0].replace(/\s/g, '');
+            if(ifsc) document.getElementById('reg-ifsc').value = ifsc[0];
+            if(acc) document.getElementById('reg-acc').value = acc[0];
+            
+            status.innerHTML = "<span class='text-emerald-600 font-bold'>Scan Success! Form Updated.</span>";
+        });
+    };
+</script>
+
+        <button type="button" onclick="nextStep(2)" class="w-full bg-green-600 text-white font-bold py-3 rounded-xl shadow-lg transition active:scale-95">
+          Continue to Verification
+        </button>
+      </div>
+      
+
+      <!-- Step 2: Aadhaar & Mobile OTP -->
+      <div id="step-2" class="step-content space-y-4">
+        <div class="text-left">
+          <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Aadhaar Number</label>
+          <div class="flex gap-2">
+            <input type="number" id="reg-aadhar" placeholder="0000 0000 0000" maxlength="12"
+              class="flex-1 mt-1 p-3 bg-gray-100 border-none rounded-xl outline-none" />
+            <button type="button" onclick="alert('Verification link to Aadhaar linked mobile just click and redirect to here again')" class="mt-1 bg-slate-800 text-white text-[10px] px-3 rounded-xl font-bold">VERIFY</button>
+          </div>
+        </div>
+
+        <div class="text-left">
+          <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Mobile Number</label>
+          <div class="flex gap-2">
+            <input type="number" id="reg-mobile" placeholder="9876543210"
+              class="flex-1 mt-1 p-3 bg-gray-100 border-none rounded-xl outline-none" />
+            <button type="button" onclick="alert('Verification link sent to Mobile just click and redirect to here again')" class="mt-1 bg-slate-800 text-white text-[10px] px-3 rounded-xl font-bold">VERIFY</button>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-2 py-2">
+          <input type="checkbox" id="reg-agree" class="mt-1 accent-green-600" required>
+          <label for="reg-agree" class="text-[10px] text-gray-500 leading-tight">
+            I agree to the terms of the PMFBY scheme and allow Rythu Raksha to access my land records and satellite data for automated audits.
+          </label>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="nextStep(1)" class="flex-1 bg-gray-200 text-gray-600 font-bold py-3 rounded-xl">Back</button>
+          <button type="button" id="submitBtn" class="flex-[2] bg-green-600 text-white font-bold py-3 rounded-xl shadow-lg active:scale-95">Confirm & Register</button>
+        </div>
+      </div>
+
+    </form>
+
+    <p class="mt-6 text-center text-xs text-gray-400">Already a member? <a href="index.html" class="text-green-600 font-bold">Login</a></p>
+  </div>
+
+  <!-- Firebase Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB_k_JRAXym6UNoWOL3XfGMCBPsDRR8f10",
+      authDomain: "rythu-raksha.firebaseapp.com",
+      databaseURL: "https://rythu-raksha-default-rtdb.firebaseio.com",
+      projectId: "rythu-raksha",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.nextStep = (step) => {
+      document.querySelectorAll('.step-content').forEach(s => s.classList.remove('active'));
+      document.getElementById('step-' + step).classList.add('active');
+    };
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      const name = document.getElementById('reg-name').value;
+      const aadhar = document.getElementById('reg-aadhar').value;
+      const mobile = document.getElementById('reg-mobile').value;
+      const account = document.getElementById('reg-acc').value;
+      const agree = document.getElementById('reg-agree').checked;
+
+      if (!name || aadhar.length !== 12 || !agree) {
+        alert("Please complete the form and check the agreement.");
+        return;
+      }
+
+      // Save to Firebase Farmers Node
+      const farmerRef = ref(db, 'farmers/' + aadhar);
+      try {
+        await set(farmerRef, {
+          name: name,
+          aadhar: aadhar,
+          mobile: mobile,
+          bank_account: account,
+          location: "Telangana", // Default context for hackathon
+          payout_status: "Verified",
+          last_login: new Date().toLocaleString()
+        });
+        
+        alert("Registration Successful! Redirecting to Dashboard...");
+        window.location.href = "dashboard.html";
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    });
+  </script>
+</body>
+</html>

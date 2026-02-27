@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Admin Control | Rythu Raksha</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 flex h-screen">
+    <aside class="w-64 bg-slate-900 text-white p-8">
+        <h2 class="font-bold text-xl mb-12">Admin Panel</h2>
+        <nav class="space-y-4">
+            <a href="#" class="block p-3 bg-emerald-600 rounded-xl">Claims Queue</a>
+            <a href="#" class="block p-3 hover:bg-slate-800 rounded-xl">User Database</a>
+        </nav>
+    </aside>
+    <main class="flex-1 p-12 overflow-y-auto">
+        <h1 class="text-3xl font-bold mb-8">Insurance Audit Queue</h1>
+        <div class="glass-card">
+            <table class="w-full text-left">
+                <thead class="bg-slate-100 text-[10px] uppercase font-bold text-slate-500">
+                    <tr><th class="p-6">Farmer</th><th class="p-6">Status</th><th class="p-6">System Alert</th><th class="p-6">Action</th></tr>
+                </thead>
+                <tbody id="admin-table-body">
+                    <!-- Loaded from Firebase -->
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { CONFIG } from "./config.js";
+
+        const app = initializeApp(CONFIG.FIREBASE);
+        const db = getDatabase(app);
+
+        let fundsData = {};
+        let usersData = {};
+
+        const fundsRef = ref(db, 'funds');
+        const usersRef = ref(db, 'users');
+        const tbody = document.getElementById('admin-table-body');
+
+        onValue(fundsRef, snap => {
+            fundsData = snap.exists() ? snap.val() : {};
+            renderAdminTable();
+        }, err => console.error('Failed to read funds:', err));
+
+        onValue(usersRef, snap => {
+            usersData = snap.exists() ? snap.val() : {};
+            renderAdminTable();
+        }, err => console.error('Failed to read users:', err));
+
+        function getUserDisplay(u) {
+            if (!u) return 'Unknown';
+            return u.name || u.fullName || u.displayName || u.username || u.phone || 'User';
+        }
+
+        function renderAdminTable() {
+            tbody.innerHTML = '';
+            // fundsData may be an object keyed by fundId
+            const entries = Object.entries(fundsData || {});
+            if (entries.length === 0) {
+                tbody.innerHTML = '<tr><td class="p-6" colspan="4">No fund entries found.</td></tr>';
+                return;
+            }
+
+            for (const [fundId, fund] of entries) {
+                // Try to resolve farmer/user
+                let user = null;
+                if (fund.userId && usersData[fund.userId]) user = usersData[fund.userId];
+                else if (usersData[fundId]) user = usersData[fundId];
+                else if (fund.aadhaar) {
+                    // search users by aadhaar
+                    user = Object.values(usersData).find(u => u.aadhaar === fund.aadhaar || u.aadhar === fund.aadhaar) || null;
+                }
+
+                const farmerName = getUserDisplay(user) + (user && user.village ? (' — ' + user.village) : '');
+                const status = fund.status || 'PENDING';
+                const alertText = fund.alert || fund.systemAlert || '';
+
+                const tr = document.createElement('tr');
+                tr.className = 'border-b hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="p-6">${escapeHtml(farmerName)}<div class="text-xs text-slate-500">ID: ${escapeHtml(fund.userId || fundId)}</div></td>
+                    <td class="p-6"><span class="px-3 py-1 rounded-full text-[10px] font-bold ${status==='APPROVED'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}">${escapeHtml(status)}</span></td>
+                    <td class="p-6 text-sm text-slate-600">${escapeHtml(alertText)}</td>
+                    <td class="p-6"><div class="flex gap-2"><button data-id="${escapeHtml(fundId)}" class="approve-btn p-2 bg-emerald-600 text-white rounded-lg">Approve</button><button data-id="${escapeHtml(fundId)}" class="reject-btn p-2 bg-rose-600 text-white rounded-lg">Reject</button></div></td>
+                `;
+
+                tbody.appendChild(tr);
+            }
+
+            attachActionHandlers();
+        }
+
+        function attachActionHandlers() {
+            document.querySelectorAll('.approve-btn').forEach(btn => {
+                btn.onclick = async (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    if (!confirm('Approve payout for this farmer?')) return;
+                    try {
+                        await update(ref(db, `funds/${id}`), { status: 'APPROVED', reviewedAt: Date.now() });
+                        alert('Approved');
+                    } catch (err) {
+                        console.error(err);
+                        alert('Failed to approve.');
+                    }
+                };
+            });
+
+            document.querySelectorAll('.reject-btn').forEach(btn => {
+                btn.onclick = async (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const reason = prompt('Reason for rejection (optional):');
+                    if (reason === null) return; // cancelled
+                    try {
+                        await update(ref(db, `funds/${id}`), { status: 'REJECTED', reviewedAt: Date.now(), reviewNote: reason || '' });
+                        alert('Rejected');
+                    } catch (err) {
+                        console.error(err);
+                        alert('Failed to reject.');
+                    }
+                };
+            });
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+            });
+        }
+
+    </script>
+</body>
+</html>
